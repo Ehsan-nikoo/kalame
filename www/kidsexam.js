@@ -199,11 +199,13 @@ function kxHome() {
       <button class="kx-btn kx-start" type="button" id="kxStart"><span>✨</span><b>شروع امتحان</b></button>
       <button class="kx-btn kx-code" type="button" id="kxCode"><span>🔢</span><b>کد امتحان معلم رو دارم</b></button>
       <button class="kx-btn kx-hist" type="button" id="kxHist"><span>📒</span><b>کارنامه‌های من</b>${last ? `<small>آخری: ${faDigits(last.ok)} از ${faDigits(last.n)}</small>` : ""}</button>
+      <button class="kx-btn kx-week" type="button" id="kxWeek"><span>📊</span><b>گزارش هفته برای پدر و مادر</b></button>
       <button class="kx-btn kx-grown" type="button" id="kxGrown"><span>🔒</span><b>برای بزرگ‌ترها و معلم‌ها</b></button>
     </div>`;
   $("kxStart").onclick = () => kxBegin(cfg, Math.floor(Math.random() * 256), KX_VER, null);
   $("kxCode").onclick = () => kxCodePad();
   $("kxHist").onclick = () => kxHistory();
+  $("kxWeek").onclick = () => kwParentGate(kwWeek, "برای پدر و مادر 🔒", "گزارش هفته مال بزرگ‌ترهاست. یکی از بزرگ‌ترها جواب بده:");
   $("kxGrown").onclick = () => kwParentGate(kxSettings, "برای بزرگ‌ترها 🔒", "تنظیمات امتحان مال بزرگ‌ترهاست. یکی از بزرگ‌ترها جواب بده:");
 }
 
@@ -365,6 +367,8 @@ function kxReport(rep, fresh) {
     <div class="kx-actions">
       ${rep.weak.length ? `<button class="kw-next" type="button" id="kxPractice">تمرین همین حرف‌ها</button>` : ""}
       <button class="kw-next kx-share" type="button" id="kxShare">📤 فرستادن کارنامه</button>
+      ${fresh && stars >= 2 && kxRateOk() ? `<div class="kx-rate" id="kxRate"><span>اگه «کلمه» به بچه‌تون کمک کرده، با یه امتیاز توی ${storeLabel()} کمکمون کنید 🙏</span>
+        <button class="kw-next" type="button" id="kxRateYes">⭐ امتیاز می‌دم</button><button class="card-link" type="button" id="kxRateNo">نه، ممنون</button></div>` : ""}
       <button class="card-link" type="button" id="kxDone">${fresh ? "برگشت به امتحان" : "برگشت"}</button>
     </div>`;
   if (fresh) {
@@ -373,8 +377,18 @@ function kxReport(rep, fresh) {
   }
   if ($("kxPractice")) $("kxPractice").onclick = () => kxPractice(rep.weak);
   $("kxShare").onclick = () => kxShare(rep);
+  if ($("kxRate")) {
+    const r = rateState();
+    r.asked++;
+    persist();
+    const close = () => { r.done = true; persist(); $("kxRate").remove(); };
+    $("kxRateYes").onclick = () => { close(); nativeStore.rate().catch(() => openLink(SHARE_URL)); };
+    $("kxRateNo").onclick = close;
+  }
   $("kxDone").onclick = () => (fresh ? kxHome() : kxHistory());
 }
+// درخواست امتیاز از پدر و مادر بعد از کارنامه‌ی خوب (همان شمارش بخش بزرگسال: حداکثر ۳ بار)
+const kxRateOk = () => !!nativeStore && typeof rateState === "function" && !rateState().done && rateState().asked < RATE_TIMES;
 const kxPraise = (rep) => (rep.ok === rep.n ? "همه رو درست جواب دادی! آفرین! 🎉" : "آفرین! خیلی خوب بود.");
 const kxEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 

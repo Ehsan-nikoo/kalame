@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         // پلاگین فروشگاه سکه باید پیش از ساخته شدن پل Capacitor ثبت شود
         registerPlugin(CoinStorePlugin.class);
         registerPlugin(BackdropPlugin.class);
+        registerPlugin(SpeakPlugin.class);
         super.onCreate(savedInstanceState);
         // تا صفحه‌ی بارگذاری بالا بیاید، پشت نوارهای گوشی همان بنفش صفحه‌ی بارگذاری است (نه سفید)
         getWindow().getDecorView().setBackgroundColor(Color.parseColor("#3b2d8f"));

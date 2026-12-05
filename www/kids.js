@@ -48,6 +48,16 @@ kidsWorld.innerHTML = `
   </div>
   <div class="kw-stage" id="kwStage"></div>`;
 document.body.appendChild(kidsWorld);
+// روی نقاشی بزنند تا اسمش خوانده شود (در امتحان نه، چون جواب را لو می‌دهد)
+kidsWorld.addEventListener("click", (e) => {
+  const pic = e.target.closest(".kw-pic[data-say]");
+  if (!pic || kwIn === "exam" || typeof KidsVoice === "undefined") return;
+  if (KidsVoice.say(pic.dataset.say)) {
+    pic.classList.remove("saying");
+    void pic.offsetWidth;
+    pic.classList.add("saying");
+  }
+});
 
 function showGate() {
   kwStop();
@@ -292,7 +302,7 @@ function kwNext() {
   kw = { word, pic, letters, at: 0, lv };
   $("kwStars").textContent = faDigits(kwTodayStars());
   $("kwStage").innerHTML = `${kwBar("pic")}
-    <div class="kw-pic">${pic}</div>
+    <div class="kw-pic" data-say="${word}">${pic}</div>
     <div class="kw-slots${letters.length >= 6 ? " many" : ""}">${letters.map(() => `<span class="kw-slot"></span>`).join("")}</div>
     <div class="kw-keys${order.length >= 8 ? " many" : ""}">${order.map((o) => `<button class="kw-key" type="button">${o.ch}</button>`).join("")}</div>`;
   $("kwStage").querySelectorAll(".kw-key").forEach((k) => (k.onclick = () => kwTap(k)));
@@ -341,6 +351,7 @@ function kwWin() {
   stage.querySelector(".kw-slots").outerHTML = `<div class="kw-word">${kw.word}</div>`;
   stage.querySelector(".kw-keys").innerHTML = kwCheer();
   stage.querySelector(".kw-pic").classList.add("win");
+  if (typeof KidsVoice !== "undefined") KidsVoice.say(kw.word);
   kwRoundWin("pic", 1700);
 }
 
@@ -364,10 +375,28 @@ function kwConfetti() {
 // ---------------------------------------------------------------------------
 
 // هر جواب درست یک ستاره. بخش کودک سکه ندارد و به کیف سکه‌ی بزرگسال دست نمی‌زند.
+// دفترچه‌ی روزانه برای گزارش هفتگی پدر و مادر (kidsweek.js): برد، اشتباه، بازی‌ها و کلمه‌ها؛ فقط ۱۴ روز آخر
+function kwLog(ok) {
+  const x = X();
+  const log = x.kidsLog && typeof x.kidsLog === "object" ? x.kidsLog : (x.kidsLog = {});
+  const d = todayKey();
+  const e = log[d] || (log[d] = { n: 0, m: 0, g: {}, w: [] });
+  if (ok) {
+    e.n++;
+    if (kwIn && kwIn !== "exam") e.g[kwIn] = (e.g[kwIn] || 0) + 1;
+    const pic = $("kwStage").querySelector(".kw-pic[data-say]");
+    if (pic && !e.w.includes(pic.dataset.say) && e.w.length < 80) e.w.push(pic.dataset.say);
+  } else {
+    e.m++;
+  }
+  const keys = Object.keys(log).sort();
+  while (keys.length > 14) delete log[keys.shift()];
+}
 function kwReward() {
   let day = X().kids;
   if (!day || day.day !== todayKey()) day = X().kids = { day: todayKey(), n: 0 };
   day.all = (day.all || day.n || 0) + 1;
+  kwLog(true);
   persist();
   $("kwStars").textContent = faDigits(day.all);
   if (typeof sound === "function") sound("complete");
@@ -377,6 +406,7 @@ function kwReward() {
 const kwCheer = () => `<div class="kw-cheer">${lnPick(["آفرین!", "عالی!", "ایول!", "باریکلا!", "چه خوب!"])}</div>`;
 // جواب اشتباه فقط تکان می‌خورد؛ چیزی از دست نمی‌رود
 function kwOops(btn) {
+  kwLog(false);
   if (typeof sound === "function") sound("repeat");
   if (typeof haptic === "function") haptic("light");
   btn.classList.remove("no");
@@ -482,7 +512,7 @@ function kwSpell() {
   const opts = shuffled([right, ...it.wrongs.slice(0, lv === "hard" ? 2 : 1)], Math.random);
   $("kwStars").textContent = faDigits(kwTodayStars());
   $("kwStage").innerHTML = `${kwBar("spell")}
-    <div class="kw-pic">${it.pic}</div>
+    <div class="kw-pic" data-say="${it.w}">${it.pic}</div>
     <div class="kw-ask">کدوم درست نوشته شده؟</div>
     <div class="kw-opts${opts.length > 2 ? " three" : ""}">${opts.map((w) => `<button class="kw-opt" type="button">${w}</button>`).join("")}</div>`;
   kwWireBar("spell");
@@ -660,7 +690,7 @@ function kwSyl() {
 function kwSylCount(it) {
   const n = it.parts.length;
   $("kwStage").innerHTML = `${kwBar("syl")}
-    <div class="kw-pic">${it.pic}</div>
+    <div class="kw-pic" data-say="${it.w}">${it.pic}</div>
     <div class="kw-word kw-syl-word">${it.w}</div>
     <div class="kw-ask">بگو و دست بزن: چند تا بخش داره؟</div>
     <div class="kw-opts kw-claps">${[1, 2, 3].map((k) =>
@@ -697,7 +727,7 @@ function kwSylOrder(it) {
   // دو بخش یکسان (مثل «با-با») هر دو تا پشت‌سرهم درستند
   let at = 0;
   $("kwStage").innerHTML = `${kwBar("syl")}
-    <div class="kw-pic">${it.pic}</div>
+    <div class="kw-pic" data-say="${it.w}">${it.pic}</div>
     <div class="kw-ask">بخش‌ها رو به ترتیب بچین</div>
     <div class="kw-slots kw-syl-slots">${parts.map(() => `<span class="kw-slot kw-syl-slot"></span>`).join("")}</div>
     <div class="kw-keys">${order.map((o) => `<button class="kw-key kw-syl-key" type="button">${o.p}</button>`).join("")}</div>`;
@@ -756,7 +786,7 @@ function kwSylMissing(it) {
   });
   const opts = shuffled([right, ...others.slice(0, 2)], Math.random);
   $("kwStage").innerHTML = `${kwBar("syl")}
-    <div class="kw-pic">${it.pic}</div>
+    <div class="kw-pic" data-say="${it.w}">${it.pic}</div>
     <div class="kw-syl kw-syl-gap${parts.length >= 4 ? " many" : ""}">${parts.map((p, i) =>
       `${i ? `<i class="kw-syl-dash">-</i>` : ""}<span class="kw-syl-p${i === gap ? " hole" : ""}">${i === gap ? "؟" : p}</span>`).join("")}</div>
     <div class="kw-ask">کدوم تیکه جا افتاده؟</div>
