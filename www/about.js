@@ -24,5 +24,17 @@ const SUPPORT_EMAIL = "kalameh.game@gmail.com";
   const thanks = document.createElement("p");
   thanks.className = "about-thanks";
   thanks.textContent = "ممنون از اینکه کلمه رو انتخاب کردید";
+  // امتیاز دادن در بازار یا مایکت (فقط در اپ)
+  if (typeof nativeStore !== "undefined" && nativeStore) {
+    const rate = document.createElement("button");
+    rate.type = "button";
+    rate.className = "card-btn about-rate";
+    rate.textContent = "⭐ به کلمه امتیاز بده";
+    rate.onclick = () => {
+      if (typeof rateState === "function") { rateState().done = true; persist(); }
+      nativeStore.rate().catch(() => openLink(SHARE_URL));
+    };
+    card.append(rate);
+  }
   list.append(card, thanks);
 })();
