@@ -19,6 +19,16 @@ const KX_SIGNS = [
   ["ح", "ح"], ["ض", "ض"], ["ط", "ط"], ["غ", "غ"], ["ظ", "ظ"],
 ];
 const KX_ALL = KX_SIGNS.length - 1;
+// نمایش نشانه‌ها در تنظیمات به ترتیب الفبا (صداها آخر)؛ انتخاب همچنان به ترتیب کتاب حساب می‌شود
+const KX_ABC = "آبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی";
+const KX_SIGN_VIEW = KX_SIGNS.map((x, i) => i).sort((a, b) => {
+  const key = (i) => {
+    const s = KX_SIGNS[i][0];
+    const k = KX_ABC.indexOf(s.replace("ـ", ""));
+    return s.length === 1 || s === "ـه" ? k : 100 + i;
+  };
+  return key(a) - key(b);
+});
 
 const KX_SKILLS = [
   { id: "read", name: "خواندن", ic: "📖", ask: "اسم این نقاشی کدومه؟" },
@@ -544,7 +554,8 @@ function kxSettings() {
       <div class="kx-head"><span>🔒</span><b>تنظیمات امتحان</b></div>
       <div class="kx-set">
         <div class="kx-set-t">بچه تا کدوم نشانه‌ی کتاب فارسی رو خونده؟</div>
-        <div class="kx-signs">${KX_SIGNS.map(([s], i) => `<button type="button" class="kx-sign${i <= cfg.upTo ? " on" : ""}${i === cfg.upTo ? " last" : ""}" data-i="${i}">${s}</button>`).join("")}</div>
+        <div class="kx-set-n">آخرین نشانه‌ای که خونده رو بزنید؛ نشانه‌های قبلش در کتاب خودشون روشن میشن.</div>
+        <div class="kx-signs">${KX_SIGN_VIEW.map((i) => [KX_SIGNS[i][0], i]).map(([s, i]) => `<button type="button" class="kx-sign${i <= cfg.upTo ? " on" : ""}${i === cfg.upTo ? " last" : ""}" data-i="${i}">${s}</button>`).join("")}</div>
         <div class="kx-set-n">${kxSignsText(cfg.upTo)} · ${faDigits(n)} کلمه برای امتحان${n < 8 ? " <b>(کمه؛ نشانه‌های بیشتری انتخاب کنید)</b>" : ""}</div>
         <div class="kx-set-t">چند تا سؤال؟</div>
         <div class="kx-seg">${KX_COUNTS.map((c) => `<button type="button" class="kx-cnt${c === cfg.count ? " on" : ""}" data-c="${c}">${faDigits(c)}</button>`).join("")}</div>
